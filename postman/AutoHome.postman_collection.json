@@ -1,0 +1,173 @@
+{
+  "info": {
+    "name": "AutoHome - API + FCM",
+    "description": "Koleksi Postman untuk menguji backend PHP AutoHome (XAMPP).\n\nUrutan uji push notification:\n1. Jalankan aplikasi di HP sampai status di halaman Pesanan berbunyi \"Notifikasi siap diterima!\".\n2. Buat pesanan dari aplikasi, catat nomor #id yang muncul di kartu pesanan.\n3. Di Postman buka \"Pesanan - Update Status (kirim push)\", isi id_pesanan dengan nomor tadi, pilih status, Send.\n4. HP harus memunculkan notifikasi (butuh internet di PC & HP).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost/api_autohome"
+    },
+    {
+      "key": "userId",
+      "value": "user_demo_001"
+    },
+    {
+      "key": "idPesanan",
+      "value": "1"
+    },
+    {
+      "key": "fcmToken",
+      "value": "TEMPEL_TOKEN_FCM_DARI_APLIKASI"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Paket (CRUD)",
+      "item": [
+        {
+          "name": "Read paket",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/read.php",
+            "description": "Mengambil semua paket. Response: array JSON."
+          }
+        },
+        {
+          "name": "Create paket",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "nama_paket", "value": "Paket Postman", "type": "text" },
+                { "key": "deskripsi_paket", "value": "Dibuat dari Postman", "type": "text" },
+                { "key": "harga_paket", "value": "150000", "type": "text" },
+                { "key": "free_admin", "value": "0", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/create.php",
+            "description": "free_admin: 1 = true, 0 = false."
+          }
+        },
+        {
+          "name": "Edit paket",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "id_paket", "value": "1", "type": "text" },
+                { "key": "nama_paket", "value": "Paket Postman (edit)", "type": "text" },
+                { "key": "deskripsi_paket", "value": "Sudah diubah", "type": "text" },
+                { "key": "harga_paket", "value": "175000", "type": "text" },
+                { "key": "free_admin", "value": "1", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/edit.php"
+          }
+        },
+        {
+          "name": "Delete paket",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "id_paket", "value": "1", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}/delete.php"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. FCM",
+      "item": [
+        {
+          "name": "Register token FCM",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"fcm_token\": \"{{fcmToken}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/register_token.php",
+            "description": "Body harus JSON mentah (raw), bukan form. user_id dan fcm_token wajib."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Pesanan",
+      "item": [
+        {
+          "name": "Create pesanan",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{userId}}\",\n  \"nama_paket\": \"Paket Postman\",\n  \"total\": 150000\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/pesanan_create.php",
+            "description": "Body JSON mentah. Response berisi id_pesanan dan otomatis disimpan ke variabel {{idPesanan}} lewat tab Tests."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id_pesanan) {",
+                  "  pm.collectionVariables.set('idPesanan', String(res.id_pesanan));",
+                  "  console.log('id_pesanan tersimpan:', res.id_pesanan);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read pesanan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pesanan_read.php?user_id={{userId}}",
+            "description": "Hanya mengembalikan pesanan milik user_id tersebut."
+          }
+        },
+        {
+          "name": "Update Status (kirim push)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_pesanan\": {{idPesanan}},\n  \"status\": \"dalam_perjalanan\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/pesanan_update_status.php",
+            "description": "Status valid: menunggu | diproses | dalam_perjalanan | selesai.\nEndpoint ini mengubah status lalu mengirim push FCM ke pemilik pesanan. Response fcm_result berisi name = sukses, atau error = gagal."
+          }
+        }
+      ]
+    }
+  ]
+}
